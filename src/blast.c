@@ -386,7 +386,8 @@ static int decomp(struct state *s)
             /* get literal and write it */
             symbol = lit ? decode(s, &litcode) : bits(s, 8);
             if (s->error) return 2;
-            s->out[s->next++] = symbol;
+            if (symbol < 0) return symbol;
+            s->out[s->next++] = (uint8_t)symbol;
             if (s->next == MAXWIN) {
                 if (s->outfun(s->outhow, s->out, s->next)) return 1;
                 s->next = 0;

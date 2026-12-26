@@ -32,6 +32,8 @@ struct in_state {
     uint8_t window[2 * MAXWIN]; /* Sliding window (double size for lookahead) */
     unsigned win_pos;           /* Current position in window */
     unsigned win_len;           /* Valid data length in window */
+    const unsigned char *pending_ptr; /* Unconsumed bytes from last infun() call */
+    unsigned pending_len;       /* Number of unconsumed bytes at pending_ptr */
     int eof;                    /* End of input flag */
 };
 
@@ -120,6 +122,7 @@ static void build_codes(struct code *codes, const uint8_t *rep, int n, int max_s
 
 /* Write bits to output */
 static void put_bits(struct out_state *os, uint32_t val, int n) {
+    if (os->error) return;
     os->bitbuf |= val << os->bitcnt;
     os->bitcnt += n;
     while (os->bitcnt >= 8) {
@@ -129,6 +132,8 @@ static void put_bits(struct out_state *os, uint32_t val, int n) {
         if (os->next == MAXWIN) {
             if (os->outfun(os->outhow, os->buf, os->next)) {
                 os->error = 1;
+                os->next = 0;
+                return;
             }
             os->next = 0;
         }
@@ -137,11 +142,14 @@ static void put_bits(struct out_state *os, uint32_t val, int n) {
 
 /* Flush remaining bits */
 static void flush_bits(struct out_state *os) {
+    if (os->error) return;
     if (os->bitcnt > 0) {
         os->buf[os->next++] = os->bitbuf & 0xFF;
         if (os->next == MAXWIN) {
             if (os->outfun(os->outhow, os->buf, os->next)) {
                 os->error = 1;
+                os->next = 0;
+                return;
             }
             os->next = 0;
         }
@@ -154,38 +162,45 @@ static void flush_bits(struct out_state *os) {
     }
 }
 
-/* Fill input window */
+/* Fill input window without dropping partial/oversized input chunks */
 static int fill_window(struct in_state *is) {
-    if (is->eof) return 0;
-
-    /* Move remaining data to beginning of window */
-    /* We keep MAXWIN history. If win_pos > 2*MAXWIN - MAX_MATCH, slide */
-    if (is->win_pos >= 2 * MAXWIN - MAX_MATCH) {
-        memmove(is->window, is->window + MAXWIN, MAXWIN);
+    /* Move remaining data to beginning of window (keep MAXWIN history) */
+    if (is->win_pos >= 2 * MAXWIN - MAX_MATCH && is->win_len >= MAXWIN) {
+        memmove(is->window, is->window + MAXWIN, is->win_len - MAXWIN);
         is->win_pos -= MAXWIN;
         is->win_len -= MAXWIN;
     }
 
-    /* Read new data into the second half */
-    /* We want to fill up to 2*MAXWIN */
+    /* Drain any unconsumed bytes from the previous infun() buffer first */
+    if (is->pending_len > 0 && is->win_len < 2 * MAXWIN) {
+        unsigned space = (2 * MAXWIN) - is->win_len;
+        unsigned take = is->pending_len < space ? is->pending_len : space;
+        memcpy(is->window + is->win_len, is->pending_ptr, take);
+        is->win_len += take;
+        is->pending_ptr += take;
+        is->pending_len -= take;
+    }
+
+    if (is->eof) return 0;
+
+    /* Read new data up to 2 * MAXWIN */
     while (is->win_len < 2 * MAXWIN) {
-        unsigned char *in_ptr;
+        unsigned char *in_ptr = NULL;
         unsigned n = is->infun(is->inhow, &in_ptr);
         if (n == 0) {
             is->eof = 1;
             return 0;
         }
-        /* Copy data if infun provides a buffer, or we might need to manage it differently.
-           blast.c interface: "s->left = s->infun(s->inhow, &(s->in));"
-           The user provides a pointer to their buffer in *buf.
-           We need to copy it to our window to allow sliding window search. */
-        
+
         unsigned space = (2 * MAXWIN) - is->win_len;
-        if (n > space) n = space; /* Should ideally handle remaining input, but this simplifies for now */
-                                  /* In a real impl, we'd loop or buffer the extra */
-        
-        memcpy(is->window + is->win_len, in_ptr, n);
-        is->win_len += n;
+        unsigned take = n < space ? n : space;
+        memcpy(is->window + is->win_len, in_ptr, take);
+        is->win_len += take;
+        if (n > take) {
+            is->pending_ptr = in_ptr + take;
+            is->pending_len = n - take;
+            break;
+        }
     }
     return 1;
 }
@@ -195,10 +210,6 @@ int implode(implode_in infun, void *inhow, implode_out outfun, void *outhow) {
     struct in_state is = {0};
     struct code lencodes[16];
     struct code distcodes[64];
-    
-    /* Hash table for LZ77 */
-    uint16_t head[HASH_SIZE];
-    /* uint16_t prev[MAXWIN]; */ /* Unused in brute-force mode */
 
     os.outfun = outfun;
     os.outhow = outhow;
@@ -208,9 +219,6 @@ int implode(implode_in infun, void *inhow, implode_out outfun, void *outhow) {
     /* Build encoding tables */
     build_codes(lencodes, lenlen, sizeof(lenlen), 16);
     build_codes(distcodes, distlen, sizeof(distlen), 64);
-
-    /* Initialize hash table */
-    memset(head, 0xFF, sizeof(head)); /* 0xFFFF = NIL */
 
     /* Write Header */
     /* Byte 0: 0 (Uncoded literals) */
@@ -222,62 +230,38 @@ int implode(implode_in infun, void *inhow, implode_out outfun, void *outhow) {
 
     while (!os.error && is.win_pos < is.win_len) {
         /* If we are near the end of the window, try to refill */
-        if (is.win_len - is.win_pos < MAX_MATCH + 1 && !is.eof) {
+        if (is.win_len - is.win_pos < MAX_MATCH + 1 && (!is.eof || is.pending_len > 0)) {
              fill_window(&is);
         }
-        
-        /* LZ77 Match Finding */
+
+        /* LZ77 Match Finding: require at least MIN_MATCH bytes remaining and prior history */
         int best_len = 0;
         int best_dist = 0;
-        
-        /* Simple hashing: (b0 ^ (b1 << 4) ^ (b2 << 8)) % HASH_SIZE */
-        /* Ensure we have at least MIN_MATCH bytes */
-        if (is.win_len - is.win_pos >= MIN_MATCH) {
-            /* Calculate hash */
-            /* Using 3 bytes for hash to find matches >= 3 */
-            /* For len=2, we might miss some, but that's acceptable for speed/simplicity */
-            uint8_t *p = &is.window[is.win_pos];
-            /* Need to be careful reading p[1], p[2] near end */
-            
-            unsigned hash = ((p[0]) ^ (p[1] << 4) ^ (p[2] << 5)) & (HASH_SIZE - 1);
-            
-            /* uint16_t chain_len = 256; */ /* Limit search depth - unused in brute force mode */
-            /* uint16_t cur_match = head[hash]; */
-            head[hash] = is.win_pos & (MAXWIN - 1);
-            /* prev[is.win_pos & (MAXWIN - 1)] = cur_match; */
+        unsigned remaining = is.win_len - is.win_pos;
 
-            /* Traverse chain */
-            /* Note: This simple hash chain logic needs careful circular buffer handling 
-               if we were strictly wrapping. But here we slide data. 
-               'cur_match' is an index in the window (0..4095).
-               We need to map it to the current linear buffer. */
-             
-            /* Simpler approach for this "from scratch" implementation:
-               Just scan backwards! It's O(N*W) but safe and easy to implement correctly first.
-               Optimization can come later. */
-        }
+        if (is.win_pos > 0 && remaining >= MIN_MATCH) {
+            unsigned start_search = is.win_pos > MAXWIN ? is.win_pos - MAXWIN : 0;
+            unsigned max_len = remaining < MAX_MATCH ? remaining : MAX_MATCH;
+            unsigned i = is.win_pos;
 
-        /* Brute force scan for correctness first (performance: acceptable for small files) */
-        int start_search = is.win_pos > MAXWIN ? is.win_pos - MAXWIN : 0;
-        
-        for (int i = is.win_pos - 1; i >= start_search; i--) {
-             /* Check match at i vs is.win_pos */
-             if (is.window[i] == is.window[is.win_pos] && 
-                 is.window[i+1] == is.window[is.win_pos+1]) { /* Optimization: check first 2 */
-                 
-                 int len = 2;
-                 while (len < MAX_MATCH && 
-                        is.win_pos + len < is.win_len && 
-                        is.window[i + len] == is.window[is.win_pos + len]) {
-                     len++;
-                 }
-                 
-                 if (len > best_len) {
-                     best_len = len;
-                     best_dist = is.win_pos - i;
-                 }
-                 if (best_len == MAX_MATCH) break;
-             }
+            while (i > start_search) {
+                i--;
+                /* Safe: remaining >= MIN_MATCH (2) guarantees i+1 < is.win_pos+1 < is.win_len */
+                if (is.window[i] == is.window[is.win_pos] &&
+                    is.window[i + 1] == is.window[is.win_pos + 1]) {
+                    unsigned len = 2;
+                    while (len < max_len &&
+                           is.window[i + len] == is.window[is.win_pos + len]) {
+                        len++;
+                    }
+
+                    if ((int)len > best_len) {
+                        best_len = (int)len;
+                        best_dist = (int)(is.win_pos - i);
+                    }
+                    if (len == max_len) break;
+                }
+            }
         }
 
         /* Encode */

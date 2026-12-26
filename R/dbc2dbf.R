@@ -54,6 +54,12 @@
 #' \code{blast-dbf}, DBC to DBF command-line decompression tool: \url{https://github.com/eaglebh/blast-dbf}
 #'
 dbc2dbf <- function(input.file, output.file) {
+        if (!is.character(input.file) || length(input.file) != 1L || is.na(input.file) || !nzchar(input.file)) {
+            stop("'input.file' must be a single non-empty character string")
+        }
+        if (!is.character(output.file) || length(output.file) != 1L || is.na(output.file) || !nzchar(output.file)) {
+            stop("'output.file' must be a single non-empty character string")
+        }
         ret_code <- 0
         error_str <- paste(rep(" ", 256), collapse="") # buffer for error string
         out <- .C("dbc2dbf",

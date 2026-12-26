@@ -12,6 +12,12 @@
 #' dbf2dbc("data.dbf", "data.dbc")
 #' }
 dbf2dbc <- function(input, output) {
+  if (!is.character(input) || length(input) != 1L || is.na(input) || !nzchar(input)) {
+    stop("'input' must be a single non-empty character string")
+  }
+  if (!is.character(output) || length(output) != 1L || is.na(output) || !nzchar(output)) {
+    stop("'output' must be a single non-empty character string")
+  }
   if (!file.exists(input)) {
     stop("Input file does not exist")
   }

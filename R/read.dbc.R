@@ -54,15 +54,13 @@
 read.dbc <- function(file, ...) {
         # Output file name
         out <- tempfile(fileext = ".dbf")
+        on.exit(if (file.exists(out)) unlink(out), add = TRUE)
 
         # Decompress the dbc file. dbc2dbf will error out if it fails.
         dbc2dbf(file, out)
 
-        # Use read.dbf from foreing package to read the uncompressed file
+        # Use read.dbf from foreign package to read the uncompressed file
         df <- foreign::read.dbf(out, ...)
-
-        # Delete temp file
-        file.remove(out)
 
         # Return data frame
         return(df)
