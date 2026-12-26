@@ -32,7 +32,7 @@ test: ## Run tests
 
 .PHONY: check-sanitized
 check-sanitized: ## Run CRAN checks with ASAN and UBSAN
-	docker run --rm -v $PWD:/work r-devel-sanitized R CMD check /work
+	docker run --rm -v $$PWD:/work r-devel-sanitized R CMD check /work
 
 .PHONY: wincheck
 wincheck: ## Run CRAN checks on Windows
@@ -50,7 +50,7 @@ src/read_dbc_init.c: $(SRC)/dbc2dbf.c $(SRC)/blast.c $(SRC)/dbf2dbc.c $(SRC)/imp
 
 .PHONY: setup
 setup: ## Install development dependencies
-	Rscript -e 'install.packages(c("devtools", "roxygen2", "usethis", "revdepcheck"), repos="http://cran.us.r-project.org")'
+	Rscript -e 'install.packages(c("devtools", "roxygen2", "usethis", "revdepcheck"), repos="https://cloud.r-project.org")'
 	Rscript -e "usethis::use_revdep()"
 
 .PHONY: document

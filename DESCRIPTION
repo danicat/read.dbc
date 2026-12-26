@@ -4,7 +4,7 @@ Description: Functions for reading and decompressing the 'DBC' (compressed 'DBF'
 Version: 1.2.0
 Author: Daniela Petruzalek [aut, cre, cph], Mark Adler [cph, ctb], Pablo Marcondes Fonseca [cph, ctb]
 Depends:
-    R (>= 3.3.0)
+    R (>= 4.0.0)
 Imports:
     foreign
 Authors@R: c(
@@ -15,11 +15,9 @@ Authors@R: c(
 Maintainer: Daniela Petruzalek <daniela.petruzalek@gmail.com>
 URL: https://github.com/danicat/read.dbc
 BugReports: https://github.com/danicat/read.dbc/issues
-Copyright: 2016 Daniela Petruzalek
+Copyright: 2016-2026 Daniela Petruzalek
 License: AGPL-3
 Encoding: UTF-8
-Date: 2025-11-19
-LazyData: true
 RoxygenNote: 7.3.3
 Suggests: 
     testthat (>= 3.0.0)
