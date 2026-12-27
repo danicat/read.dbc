@@ -5,10 +5,7 @@
 ^DBC_FORMAT\.md$
 ^INTERNALS\.md$
 ^GEMINI\.md$
-^system\.md$
 ^TODO\.md$
-^CRAN-SUBMISSION$
-^NEWS\.md$
 ^cran-comments\.md$
 ^Makefile$
 ^\.github$

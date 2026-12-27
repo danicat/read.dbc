@@ -108,6 +108,7 @@ expect_err(dbf2dbc(valid_dbf, character(0)), "single non-empty character string"
 expect_err(dbf2dbc(NA_character_, out_dbc), "single non-empty character string")
 expect_err(dbf2dbc(valid_dbf, NA_character_), "single non-empty character string")
 expect_err(dbf2dbc(123, out_dbc), "single non-empty character string")
+expect_err(dbf2dbc("non-existent-file.dbf", out_dbc), "Could not open input file 'non-existent-file.dbf':")
 
 expect_err(.Call("dbf2dbc", character(0), out_dbc, PACKAGE = "read.dbc"), "single non-NA character string")
 expect_err(.Call("dbf2dbc", valid_dbf, character(0), PACKAGE = "read.dbc"), "single non-NA character string")

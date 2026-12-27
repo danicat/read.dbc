@@ -29,3 +29,37 @@
 * Update DESCRIPTION with collaborators
 * Documentation edits for conciseness
 * Overall doc improvements
+
+# read.dbc 1.0.5
+
+* Fixed bug that left files open on error (Issue #4).
+
+# read.dbc 1.0.4
+
+* Fixed bug on the Solaris port.
+* Small code cleanups.
+
+# read.dbc 1.0.3
+
+* Cleanup of the manual: disambiguation of the file format (not compatible with FoxPro or CANdb).
+* Added path expansion to handle `~` in file names.
+
+# read.dbc 1.0.2
+
+* Preparations for CRAN.
+* Improved error handling in C code and improved documentation examples.
+* Removed `keep.dbf` parameter from `read.dbc()`.
+* Fixed `read.dbc()` to use temporary files.
+
+# read.dbc 1.0.1
+
+* Documentation cleanup and added sample test files `sids.dbc` and `storm.dbc`.
+* Separated core `blast` code from command-line `blast-dbf` wrapper.
+
+# read.dbc 1.0.0
+
+* Packaged initial release as an R package with documentation and `devtools::install_github("danicat/read.dbc")` support.
+
+# read.dbc 0.1
+
+* Initial fork of `eaglebh/blast-dbf`, split into `blast.c` and `dbc2dbf.c` with standard input/output fixes.

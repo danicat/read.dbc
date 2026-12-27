@@ -18,24 +18,22 @@ Key changes since archived version 1.2.0:
   truncation bug in `implode.c`, and verified all C sources with Clang ASan and
   UBSan (`-fsanitize=address,undefined`) as well as `-DR_NO_REMAP` and
   `-DSTRICT_R_HEADERS`.
-* **Tests and portability:** Added base-R and `testthat` adversarial regression
-  tests and removed hardcoded English `strerror(errno)` expectations so tests
-  pass across non-English locales.
+* **Tests and portability:** Added adversarial regression tests and removed
+  hardcoded English `strerror(errno)` expectations so tests pass across
+  non-English locales.
 * **Packaging and license:** Aligned `Depends` to `R (>= 4.0.0)` matching
-  `foreign`, removed unused `LazyData` and stale `Date` fields, corrected
-  documentation and format tables, and switched the package license to
-  `Apache License (>= 2)` while preserving Mark Adler's zlib license and
-  altered-source notices on `src/blast.c` and `src/blast.h`.
+  `foreign`, removed unused `LazyData` and stale `Date` fields, shipped
+  `NEWS.md` in the package tarball, replaced `\dontrun{}` in `dbf2dbc()` with a
+  runnable example, corrected documentation and format tables, and switched the
+  package license to `Apache License (>= 2)` while preserving Mark Adler's zlib
+  license and altered-source notices on `src/blast.c` and `src/blast.h`.
 
 ## Test environments
 
-* Local macOS arm64 (`aarch64-apple-darwin23`), R 4.6.2 (Apple clang 21.0.0)
-* GitHub Actions matrix (base code commit prior to version bump):
-  * `ubuntu-latest` (R release, R devel, R oldrel-1)
-  * `macos-latest` (R release)
-  * `windows-latest` (R release)
-* Pending final pre-upload confirmation: Win-builder (`r-devel`, `r-release`)
-  and macOS R-builder (`r-release`)
+* Local macOS arm64 (`aarch64-apple-darwin23`), R 4.6.2 (Apple clang 21.0.0):
+  `R CMD check --as-cran` passed with 0 errors, 0 warnings, and 1 expected note.
+* GitHub Actions 5-platform matrix (`ubuntu-latest` R release / devel /
+  oldrel-1, `macos-latest` R release, `windows-latest` R release).
 
 ## R CMD check results
 

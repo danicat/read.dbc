@@ -19,13 +19,15 @@
 #'
 #' @param input The input DBF file path.
 #' @param output The output DBC file path.
-#' @return TRUE if successful.
+#' @return Returns \code{TRUE} invisibly on success; throws an error on failure.
 #' @export
 #' @examples
-#' \dontrun{
-#' # Compress a file
-#' dbf2dbc("data.dbf", "data.dbc")
-#' }
+#' dbc_in  <- system.file("files/sids.dbc", package = "read.dbc")
+#' dbf_tmp <- tempfile(fileext = ".dbf")
+#' dbc_out <- tempfile(fileext = ".dbc")
+#' dbc2dbf(dbc_in, dbf_tmp)
+#' dbf2dbc(dbf_tmp, dbc_out)
+#' unlink(c(dbf_tmp, dbc_out))
 dbf2dbc <- function(input, output) {
   if (!is.character(input) || length(input) != 1L || is.na(input) || !nzchar(input)) {
     stop("'input' must be a single non-empty character string")
@@ -33,12 +35,9 @@ dbf2dbc <- function(input, output) {
   if (!is.character(output) || length(output) != 1L || is.na(output) || !nzchar(output)) {
     stop("'output' must be a single non-empty character string")
   }
-  if (!file.exists(input)) {
-    stop("Input file does not exist")
-  }
-  
+
   input <- path.expand(input)
   output <- path.expand(output)
-  
+
   invisible(.Call(C_dbf2dbc, input, output))
 }

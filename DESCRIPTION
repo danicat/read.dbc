@@ -2,7 +2,6 @@ Package: read.dbc
 Title: Read Data Stored in 'DBC' (Compressed 'DBF') Files
 Description: Functions for reading and decompressing the 'DBC' (compressed 'DBF') files. Please note that this is the file format used by the Brazilian Ministry of Health ('DATASUS') to publish healthcare datasets. It is not related to the 'FoxPro' or 'CANdb' 'DBC' file formats.
 Version: 1.3.0
-Author: Daniela Petruzalek [aut, cre, cph], Mark Adler [cph, ctb], Pablo Marcondes Fonseca [cph, ctb]
 Depends:
     R (>= 4.0.0)
 Imports:
@@ -12,10 +11,8 @@ Authors@R: c(
               person("Mark", "Adler", email = "madler@alumni.caltech.edu", role = c("cph", "ctb")),
               person("Pablo", "Marcondes Fonseca", email = "pablo.mmarcondes@gmail.com", role = c("cph", "ctb"))
            )
-Maintainer: Daniela Petruzalek <daniela.petruzalek@gmail.com>
 URL: https://github.com/danicat/read.dbc
 BugReports: https://github.com/danicat/read.dbc/issues
-Copyright: 2016-2026 Daniela Petruzalek
 License: Apache License (>= 2)
 Encoding: UTF-8
 RoxygenNote: 7.3.3

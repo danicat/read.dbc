@@ -34,7 +34,7 @@ For those interested in the technical details of the proprietary DBC format or t
 
 *   [**DBC File Format Specification**](DBC_FORMAT.md): A high-level overview of the file structure and compression logic.
 *   [**Internals & Algorithms**](INTERNALS.md): A deep dive into the "Implode" algorithm, bit stream encoding, and implementation details.
-*   [**Changelog**](inst/CHANGELOG.md): Detailed history of changes.
+*   [**Changelog**](NEWS.md): Detailed history of changes.
 
 ## Installation
 

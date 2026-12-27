@@ -4,10 +4,10 @@ SRC := ./src
 PKG_NAME := read.dbc
 
 .PHONY: all
-all: document generate lib ## Generate all package files
+all: document lib ## Generate all package files
 
 .PHONY: lib
-lib: src/read_dbc_init.c ## Build the shared library
+lib: ## Build the shared library
 	R CMD SHLIB -o $(SRC)/$(PKG_NAME).so $(SRC)/*.c
 
 .PHONY: clean
@@ -15,7 +15,6 @@ clean: ## Clean generated build files
 	rm -f $(SRC)/*.o
 	rm -f $(SRC)/*.so
 	rm -f man/*.Rd
-	rm -f src/read_dbc_init.c
 
 .PHONY: clean-revdep
 clean-revdep: ## Clean reverse dependency check files
@@ -42,12 +41,6 @@ wincheck: ## Run CRAN checks on Windows
 revdep: ## Reverse dependency checks
 	Rscript -e "revdepcheck::revdep_check(num_workers = 4)"
 
-.PHONY: generate
-generate: src/read_dbc_init.c ## Generate C to R interface code
-
-src/read_dbc_init.c: $(SRC)/dbc2dbf.c $(SRC)/blast.c $(SRC)/dbf2dbc.c $(SRC)/implode.c
-	Rscript -e 'tools::package_native_routine_registration_skeleton(".")' > src/read_dbc_init.c
-
 .PHONY: setup
 setup: ## Install development dependencies
 	Rscript -e 'install.packages(c("devtools", "roxygen2", "usethis", "revdepcheck"), repos="https://cloud.r-project.org")'
@@ -64,7 +57,6 @@ cran: all check revdep ## Prepare the package for CRAN release
 	@echo "New version is ready for publishing."
 	@echo
 	@echo "Please check that the following tasks are completed before submitting to CRAN:"
-	@echo "- Update inst/CHANGELOG.md"
 	@echo "- Update NEWS.md"
 	@echo "- Update cran-comments.md"
 	@echo

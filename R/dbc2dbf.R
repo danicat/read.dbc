@@ -15,7 +15,7 @@
 
 #' Decompress a DBC file
 #'
-#' This function allows you decompress a DBC file. When decompressed, it becomes a regular DBF file.
+#' This function allows you to decompress a DBC file. When decompressed, it becomes a regular DBF file.
 #'
 #' @param input.file The name of the DBC file (including extension)
 #' @param output.file The output file name (including extension)
@@ -25,7 +25,7 @@
 #' This is a proprietary file format used by the Brazilian government to publish public healthcare data.
 #' When decompressed, it becomes a regular DBF file.
 #'
-#' Please note that this is the file format is not related to the FoxPro or CANdb DBC file formats.
+#' Please note that this file format is not related to the FoxPro or CANdb DBC file formats.
 #' @source
 #' The internal C code for \code{dbc2dbf} is based on \code{blast} decompressor and \code{blast-dbf} (see \emph{References}).
 #' @keywords dbc dbf

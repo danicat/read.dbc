@@ -12,14 +12,16 @@ dbf2dbc(input, output)
 \item{output}{The output DBC file path.}
 }
 \value{
-TRUE if successful.
+Returns \code{TRUE} invisibly on success; throws an error on failure.
 }
 \description{
 This function compresses a standard DBF file into a DBC file using the PKWare DCL Implode algorithm. This functionality is experimental and may be subject to change.
 }
 \examples{
-\dontrun{
-# Compress a file
-dbf2dbc("data.dbf", "data.dbc")
-}
+dbc_in  <- system.file("files/sids.dbc", package = "read.dbc")
+dbf_tmp <- tempfile(fileext = ".dbf")
+dbc_out <- tempfile(fileext = ".dbc")
+dbc2dbf(dbc_in, dbf_tmp)
+dbf2dbc(dbf_tmp, dbc_out)
+unlink(c(dbf_tmp, dbc_out))
 }
