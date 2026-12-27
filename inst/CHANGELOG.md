@@ -1,5 +1,12 @@
 ## CHANGELOG.md
 
+### Version 1.3.0 (2026-12-27)
+
+* **Security Hardening**: Added three-layer decompressed output bounds in `dbc2dbf()` to prevent decompression bombs (CWE-409), safe user-interrupt checks, DBF header minimum-size validation, and automatic cleanup of partial output and temporary files on error.
+* **Memory Safety & C API**: Migrated `dbc2dbf()` from `.C()` to `.Call()` with registered native symbols, added strict `SEXP` input validation in `dbc2dbf()` and `dbf2dbc()`, fixed out-of-bounds reads and short-read truncation in `implode.c`, and checked negative decode returns in `blast.c`.
+* **License**: Switched package license to Apache License 2.0 while preserving Mark Adler's zlib notice and altered-source notes for `blast`.
+* **Packaging, Tests & Docs**: Updated minimum R version to `R (>= 4.0.0)`, removed unused `LazyData` and stale `Date` fields, added adversarial security tests, made negative tests locale-independent, and corrected documentation and format tables.
+
 ### Version 1.2.0 (2025-11-19)
 
 * **New Feature**: Added `dbf2dbc()` function to compress standard DBF files into DBC format (Experimental).
