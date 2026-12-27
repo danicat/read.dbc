@@ -15,7 +15,7 @@ dbc2dbf(input.file, output.file)
 \item{output.file}{The output file name (including extension)}
 }
 \value{
-Return TRUE if succeed, FALSE otherwise.
+Returns \code{TRUE} on success; throws an error on failure.
 }
 \description{
 This function allows you decompress a DBC file. When decompressed, it becomes a regular DBF file.

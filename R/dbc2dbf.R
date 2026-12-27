@@ -1,18 +1,17 @@
 # dbc2dbf.R
-# Copyright (C) 2016 Daniela Petruzalek
+# Copyright 2016 Daniela Petruzalek
 #
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Affero General Public License as published
-# by the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Affero General Public License for more details.
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
-# You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 #' Decompress a DBC file
 #'
@@ -20,7 +19,7 @@
 #'
 #' @param input.file The name of the DBC file (including extension)
 #' @param output.file The output file name (including extension)
-#' @return Return TRUE if succeed, FALSE otherwise.
+#' @return Returns \code{TRUE} on success; throws an error on failure.
 #' @details
 #' DBC is the extension for compressed DBF files (from the 'XBASE' family of databases).
 #' This is a proprietary file format used by the Brazilian government to publish public healthcare data.
@@ -31,7 +30,7 @@
 #' The internal C code for \code{dbc2dbf} is based on \code{blast} decompressor and \code{blast-dbf} (see \emph{References}).
 #' @keywords dbc dbf
 #' @export
-#' @useDynLib read.dbc
+#' @useDynLib read.dbc, .registration = TRUE, .fixes = "C_"
 #' @author Daniela Petruzalek, \email{daniela.petruzalek@gmail.com}
 #' @seealso \code{\link{read.dbc}}
 #' @examples
@@ -60,20 +59,7 @@ dbc2dbf <- function(input.file, output.file) {
         if (!is.character(output.file) || length(output.file) != 1L || is.na(output.file) || !nzchar(output.file)) {
             stop("'output.file' must be a single non-empty character string")
         }
-        ret_code <- 0
-        error_str <- paste(rep(" ", 256), collapse="") # buffer for error string
-        out <- .C("dbc2dbf",
-                  input = as.character(path.expand(input.file)),
-                  output = as.character(path.expand(output.file)),
-                  ret_code = as.integer(ret_code),
-                  error_str = as.character(error_str))
-
-        if (out$ret_code != 0) {
-            error_message <- trimws(out$error_str)
-            if (nchar(error_message) == 0) {
-                error_message <- paste("Unknown error occurred (code", out$ret_code, ")")
-            }
-            stop(error_message)
-        }
-        return(TRUE)
+        input <- path.expand(input.file)
+        output <- path.expand(output.file)
+        .Call(C_dbc2dbf, input, output)
 }

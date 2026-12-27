@@ -6,7 +6,7 @@
 
 **Author:** Daniela Petruzalek  
 **Email:** daniela.petruzalek@gmail.com  
-**License:** AGPLv3
+**License:** Apache License 2.0
 
 ## Overview
 
@@ -98,7 +98,7 @@ if( dbc2dbf(input.file = in.f, output.file = out.f) ) {
 # Using the DBF created in the previous step
 dbc.f <- tempfile(fileext = ".dbc")
 
-if( dbf2dbc(input.file = out.f, output.file = dbc.f) ) {
+if( dbf2dbc(input = out.f, output = dbc.f) ) {
      message("File compressed to: ", dbc.f)
 }
 ```
@@ -118,3 +118,9 @@ if( dbf2dbc(input.file = out.f, output.file = dbc.f) ) {
 ## Contact
 
 If you have questions or issues, please open an issue on GitHub or contact the author at [daniela.petruzalek@gmail.com](mailto:daniela.petruzalek@gmail.com).
+
+---
+
+## Disclaimer
+
+This is not an officially supported Google product.

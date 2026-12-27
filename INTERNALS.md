@@ -17,11 +17,9 @@ A `.dbc` file is essentially a container that holds a single `.dbf` file. The fi
 
 | Offset (Hex) | Size (Bytes) | Description |
 |:-------------|:-------------|:------------|
-| `0x00` | 8 | **Magic / Signature**. Often ignored, but always present. |
-| `0x08` | 2 | **Header Size (`H`)**. A 16-bit unsigned integer (Little Endian). This indicates the size of the original DBF header. |
-| `0x0A` | `H` | **Uncompressed DBF Header**. The first `H` bytes of the original file are stored here exactly as they appear in the DBF. This allows tools to read the schema (field names, types, record count) without decompressing the entire file. |
-| `0x0A + H` | 4 | **Padding**. Typically zero-filled padding bytes. |
-| `0x0E + H` | Variable | **Compressed Data Stream**. The remainder of the DBF file (the records) compressed using the PKWare DCL Implode algorithm. |
+| `0x00` | `H` | **Uncompressed DBF Header**. The first `H` bytes of the original `.dbf` file are stored verbatim starting at `0x00` (minimum 32 bytes), allowing tools to inspect schema metadata without decompressing. Within this header, bytes `0x04..0x07` store the Little Endian record count, bytes `0x08..0x09` store the 16-bit Little Endian **Header Size (`H`)**, and bytes `0x0A..0x0B` store the 16-bit Little Endian record length. |
+| `H` | `4` | **Padding / CRC32**. 4 bytes immediately following the DBF header, skipped before decompression. |
+| `H + 4` | Variable | **Compressed Data Stream**. The remainder of the DBF file (the records) compressed using the PKWare DCL Implode algorithm. |
 
 # 2. The Compression Algorithm ("Implode")
 

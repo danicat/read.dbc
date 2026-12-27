@@ -16,7 +16,7 @@ Maintainer: Daniela Petruzalek <daniela.petruzalek@gmail.com>
 URL: https://github.com/danicat/read.dbc
 BugReports: https://github.com/danicat/read.dbc/issues
 Copyright: 2016-2026 Daniela Petruzalek
-License: AGPL-3
+License: Apache License (>= 2)
 Encoding: UTF-8
 RoxygenNote: 7.3.3
 Suggests: 

@@ -1,19 +1,18 @@
 /* dbc2dbf.c
-   Copyright (C) 2016 Daniela Petruzalek
-
-   This program is free software: you can redistribute it and/or modify
-   it under the terms of the GNU Affero General Public License as published
-   by the Free Software Foundation, either version 3 of the License, or
-   (at your option) any later version.
-
-   This program is distributed in the hope that it will be useful,
-   but WITHOUT ANY WARRANTY; without even the implied warranty of
-   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-   GNU Affero General Public License for more details.
-
-   You should have received a copy of the GNU Affero General Public License
-   along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
+ * Copyright 2016 Daniela Petruzalek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 /*
     Author Notes
@@ -38,7 +37,6 @@
 #include "blast.h"
 
 #define CHUNK 4096
-#define MAX_ERR 255
 #define HEADER_OFFSET 8
 #define CRC_OFFSET 4
 #define MIN_DBF_HEADER_SIZE 32
@@ -144,40 +142,41 @@ static int cleanup(FILE *input, FILE *output, const char *output_path, int remov
     return close_err;
 }
 
-/* Helper to format error strings */
-static void set_error(char **error_str, const char *fmt, ...) {
+/* Helper to format error strings safely into caller-sized buffer */
+static void set_error(char *errbuf, size_t errbuf_size, const char *fmt, ...) {
+    if (!errbuf || errbuf_size == 0) {
+        return;
+    }
     va_list args;
     va_start(args, fmt);
-    vsnprintf(error_str[0], MAX_ERR, fmt, args);
+    vsnprintf(errbuf, errbuf_size, fmt, args);
     va_end(args);
-    error_str[0][MAX_ERR] = '\0';
+    errbuf[errbuf_size - 1] = '\0';
 }
 
 /*
-    dbc2dbf(char** input_file, char** output_file, int* ret_code, char** error_str)
-    This function decompresses a given .dbc input file into the corresponding .dbf.
-
-    Please provide fully qualified names, including file extension.
+    dbc2dbf_core(input_path, output_path, errbuf, errbuf_size)
+    Decompresses a .dbc input file into the corresponding .dbf file.
+    Returns 0 on success or a non-zero error code on failure.
  */
-void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_str) {
+int dbc2dbf_core(const char *input_path, const char *output_path,
+                 char *errbuf, size_t errbuf_size) {
     FILE          *input = NULL, *output = NULL;
     int           ret = 0;
     unsigned char rawHeader[2];
     uint16_t      header = 0;
     long          input_size = -1;
 
-    if (!input_file || !input_file[0] || !output_file || !output_file[0] ||
-        !ret_code || !error_str || !error_str[0]) {
-        if (ret_code) *ret_code = -1;
-        return;
+    if (!input_path || input_path[0] == '\0' || !output_path || output_path[0] == '\0') {
+        set_error(errbuf, errbuf_size, "Input and output file paths must be non-empty");
+        return -1;
     }
 
     /* Open input file */
-    input = fopen(input_file[0], "rb");
+    input = fopen(input_path, "rb");
     if (input == NULL) {
-        *ret_code = -1;
-        set_error(error_str, "Error opening input file '%s': %s", input_file[0], strerror(errno));
-        return;
+        set_error(errbuf, errbuf_size, "Error opening input file '%s': %s", input_path, strerror(errno));
+        return -1;
     }
 
     /* Determine input file size for decompression ratio bound */
@@ -186,36 +185,32 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
     }
     if (input_size < 0) {
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -3;
-        set_error(error_str, "Error determining input file size '%s': %s", input_file[0], strerror(errno));
-        return;
+        set_error(errbuf, errbuf_size, "Error determining input file size '%s': %s", input_path, strerror(errno));
+        return -3;
     }
 
     /* Process file header - skip 8 bytes */
     if (fseek(input, HEADER_OFFSET, SEEK_SET)) {
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -3;
-        set_error(error_str, "Error seeking input file header '%s': %s", input_file[0], strerror(errno));
-        return;
+        set_error(errbuf, errbuf_size, "Error seeking input file header '%s': %s", input_path, strerror(errno));
+        return -3;
     }
 
     /* Reads two bytes from the header = header size */
     if (fread(rawHeader, 2, 1, input) != 1 || ferror(input)) {
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -4;
-        set_error(error_str, "Error reading header size from '%s': %s", input_file[0],
+        set_error(errbuf, errbuf_size, "Error reading header size from '%s': %s", input_path,
                   ferror(input) ? strerror(errno) : "Short read/Unexpected EOF");
-        return;
+        return -4;
     }
 
     /* Platform independent code (header is stored in little endian format) */
     header = (uint16_t)(rawHeader[0] | ((uint16_t)rawHeader[1] << 8));
     if (header < MIN_DBF_HEADER_SIZE) {
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -4;
-        set_error(error_str, "Invalid DBF header size (%u bytes, minimum %d) in '%s'",
-                  (unsigned)header, MIN_DBF_HEADER_SIZE, input_file[0]);
-        return;
+        set_error(errbuf, errbuf_size, "Invalid DBF header size (%u bytes, minimum %d) in '%s'",
+                  (unsigned)header, MIN_DBF_HEADER_SIZE, input_path);
+        return -4;
     }
 
     /* Reset file pointer */
@@ -225,18 +220,16 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
     unsigned char *buf = (unsigned char *)malloc(header);
     if (buf == NULL) {
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -9;
-        set_error(error_str, "Memory allocation failed for header (%u bytes)", (unsigned)header);
-        return;
+        set_error(errbuf, errbuf_size, "Memory allocation failed for header (%u bytes)", (unsigned)header);
+        return -9;
     }
 
     if (fread(buf, 1, header, input) != header || ferror(input)) {
         free(buf);
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -5;
-        set_error(error_str, "Error reading header content from '%s': %s", input_file[0],
+        set_error(errbuf, errbuf_size, "Error reading header content from '%s': %s", input_path,
                   ferror(input) ? strerror(errno) : "Short read/Unexpected EOF");
-        return;
+        return -5;
     }
 
     /* Parse DBF record metadata (valid because header >= MIN_DBF_HEADER_SIZE = 32) */
@@ -279,32 +272,29 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
     }
 
     /* Open output file only after input header is validated */
-    output = fopen(output_file[0], "wb");
+    output = fopen(output_path, "wb");
     if (output == NULL) {
         free(buf);
         cleanup(input, NULL, NULL, 0);
-        *ret_code = -2;
-        set_error(error_str, "Error creating output file '%s': %s", output_file[0], strerror(errno));
-        return;
+        set_error(errbuf, errbuf_size, "Error creating output file '%s': %s", output_path, strerror(errno));
+        return -2;
     }
 
     if (fwrite(buf, 1, header, output) != header || ferror(output)) {
         free(buf);
-        cleanup(input, output, output_file[0], 1);
-        *ret_code = -6;
-        set_error(error_str, "Error writing header to '%s': %s", output_file[0],
+        cleanup(input, output, output_path, 1);
+        set_error(errbuf, errbuf_size, "Error writing header to '%s': %s", output_path,
                   ferror(output) ? strerror(errno) : "Short write/Disk full?");
-        return;
+        return -6;
     }
 
     free(buf);
 
     /* Jump to the data (Skip CRC32) */
     if (fseek(input, (long)header + CRC_OFFSET, SEEK_SET)) {
-        cleanup(input, output, output_file[0], 1);
-        *ret_code = -7;
-        set_error(error_str, "Error seeking to compressed data in '%s': %s", input_file[0], strerror(errno));
-        return;
+        cleanup(input, output, output_path, 1);
+        set_error(errbuf, errbuf_size, "Error seeking to compressed data in '%s': %s", input_path, strerror(errno));
+        return -7;
     }
 
     /* Decompress with bounded output context */
@@ -320,26 +310,22 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
 
     ret = blast(inf, &ctx, outf, &out_ctx);
     if (ret) {
-        cleanup(input, output, output_file[0], 1);
+        cleanup(input, output, output_path, 1);
         if (out_ctx.limit_exceeded) {
-            *ret_code = -10;
-            set_error(error_str,
+            set_error(errbuf, errbuf_size,
                       "Decompression aborted: output size exceeded safety limit (%llu bytes)",
                       (unsigned long long)out_ctx.max_bytes);
-            return;
+            return -10;
         }
         if (out_ctx.interrupted) {
-            *ret_code = -11;
-            set_error(error_str, "Decompression interrupted by user");
-            return;
+            set_error(errbuf, errbuf_size, "Decompression interrupted by user");
+            return -11;
         }
         if (ctx.read_error) {
-            *ret_code = -5;
-            set_error(error_str, "Error reading compressed stream from '%s': %s",
-                      input_file[0], strerror(errno));
-            return;
+            set_error(errbuf, errbuf_size, "Error reading compressed stream from '%s': %s",
+                      input_path, strerror(errno));
+            return -5;
         }
-        *ret_code = ret;
         const char *msg = "Unknown decompression error";
         switch (ret) {
             case 2:  msg = "Ran out of input before completing decompression"; break;
@@ -349,8 +335,8 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
             case -3: msg = "Distance is too far back (invalid format)"; break;
             case -9: msg = "Invalid Huffman code in compressed stream"; break;
         }
-        set_error(error_str, "Decompression failed: %s", msg);
-        return;
+        set_error(errbuf, errbuf_size, "Decompression failed: %s", msg);
+        return ret;
     }
 
     /* Check for leftover unread bytes without unbounded loop */
@@ -358,24 +344,56 @@ void dbc2dbf(char **input_file, char **output_file, int *ret_code, char **error_
     if (extra != EOF) {
         long pos = ftell(input);
         uint64_t unused = (pos >= 0 && input_size >= pos) ? (uint64_t)(input_size - pos) + 1ULL : 1ULL;
-        cleanup(input, output, output_file[0], 1);
-        *ret_code = -8;
-        set_error(error_str, "Decompression warning: %llu unused bytes of input found",
+        cleanup(input, output, output_path, 1);
+        set_error(errbuf, errbuf_size, "Decompression warning: %llu unused bytes of input found",
                   (unsigned long long)unused);
-        return;
+        return -8;
     }
     if (ferror(input)) {
-        cleanup(input, output, output_file[0], 1);
-        *ret_code = -5;
-        set_error(error_str, "Error reading input file '%s': %s", input_file[0], strerror(errno));
-        return;
+        cleanup(input, output, output_path, 1);
+        set_error(errbuf, errbuf_size, "Error reading input file '%s': %s", input_path, strerror(errno));
+        return -5;
     }
 
-    if (cleanup(input, output, output_file[0], 0) != 0) {
-        remove(output_file[0]);
-        *ret_code = -6;
-        set_error(error_str, "Error closing output file '%s': %s", output_file[0], strerror(errno));
-        return;
+    if (cleanup(input, output, output_path, 0) != 0) {
+        remove(output_path);
+        set_error(errbuf, errbuf_size, "Error closing output file '%s': %s", output_path, strerror(errno));
+        return -6;
     }
-    *ret_code = 0;
+    return 0;
 }
+
+#ifndef READ_DBC_STANDALONE
+SEXP C_dbc2dbf(SEXP input, SEXP output) {
+    if (!Rf_isString(input) || Rf_length(input) != 1 || STRING_ELT(input, 0) == NA_STRING) {
+        Rf_error("'input.file' must be a single non-NA character string");
+    }
+    if (!Rf_isString(output) || Rf_length(output) != 1 || STRING_ELT(output, 0) == NA_STRING) {
+        Rf_error("'output.file' must be a single non-NA character string");
+    }
+
+    const char *infile = CHAR(STRING_ELT(input, 0));
+    const char *outfile = CHAR(STRING_ELT(output, 0));
+    if (infile[0] == '\0') {
+        Rf_error("'input.file' must not be empty");
+    }
+    if (outfile[0] == '\0') {
+        Rf_error("'output.file' must not be empty");
+    }
+
+    char errbuf[512];
+    errbuf[0] = '\0';
+    int ret = dbc2dbf_core(infile, outfile, errbuf, sizeof(errbuf));
+    if (ret != 0) {
+        if (errbuf[0] == '\0') {
+            Rf_error("Unknown decompression error (code %d)", ret);
+        }
+        Rf_error("%s", errbuf);
+    }
+
+    SEXP result = PROTECT(Rf_allocVector(LGLSXP, 1));
+    LOGICAL(result)[0] = 1;
+    UNPROTECT(1);
+    return result;
+}
+#endif

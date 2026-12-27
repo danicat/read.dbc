@@ -21,6 +21,12 @@
   Mark Adler    madler@alumni.caltech.edu
  */
 
+/* Altered source notice (per clause 2 above):
+ * Modified for the read.dbc R package (2025-2026, Daniela Petruzalek):
+ * - Modernized callback and API types to fixed-width <stdint.h> types
+ *   (uint8_t, uint32_t).
+ */
+
 
 /*
  * blast() decompresses the PKWare Data Compression Library (DCL) compressed

@@ -15,11 +15,9 @@ A `.dbc` file acts as a container for a single `.dbf` file. Its structure consis
 
 | Offset | Size (Bytes) | Description |
 |:-------|:-------------|:------------|
-| 0      | 8            | **File Signature / Magic Bytes**: Often contains specific ASCII strings or markers, but `read.dbc` currently ignores these first 8 bytes. |
-| 8      | 2            | **DBF Header Size**: A 16-bit unsigned integer (Little Endian) representing the size of the *original* DBF header. Let this value be `H`. |
-| 10     | `H`          | **Uncompressed DBF Header**: The first `H` bytes of the original `.dbf` file are stored here **uncompressed**. This allows readers to inspect the schema without full decompression. |
-| 10 + `H`| 4           | **Padding / Checksum**: 4 bytes, usually skipped or treated as padding. |
-| 14 + `H`| Variable    | **Compressed Data**: The PKWare DCL compressed stream containing the rest of the DBF file (the records). |
+| `0`    | `H`          | **Uncompressed DBF Header**: The first `H` bytes of the original `.dbf` file are stored verbatim starting at byte `0` (minimum 32 bytes). Within this DBF header, bytes `4..7` hold the 32-bit Little Endian record count, bytes `8..9` hold the 16-bit Little Endian header size `H`, and bytes `10..11` hold the 16-bit Little Endian record length. |
+| `H`    | `4`          | **Padding / CRC32**: 4 bytes immediately following the uncompressed DBF header, skipped before decompression. |
+| `H + 4`| Variable     | **Compressed Data**: The PKWare DCL compressed stream containing the remainder of the DBF file (the records). |
 
 # Compression Algorithm
 

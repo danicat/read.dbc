@@ -24,8 +24,13 @@
  * 1.1  16 Feb 2003     - Fixed distance check for > 4 GB uncompressed data
  * 1.2  24 Oct 2012     - Add note about using binary mode in stdio
  *                      - Fix comparisons of differently signed integers
- * 1.3  20 Jul 2025     - Modernized types to stdint.h
- *                      - Removed setjmp/longjmp in favor of error codes
+ *
+ * Altered source notice (per clause 2 of blast.h):
+ * 1.3  20 Jul 2025     - Modified for read.dbc (Daniela Petruzalek):
+ *                        modernized types to stdint.h, stack-allocated
+ *                        Huffman tables for thread safety, and removed
+ *                        setjmp/longjmp in favor of error codes.
+ * 1.4  26 Dec 2026     - Checked negative decode() return in literal branch.
  */
 
 #include <stdint.h>

@@ -1,3 +1,18 @@
+# dbf2dbc.R
+# Copyright 2025 Daniela Petruzalek
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 #' Compress a standard DBF file into a DBC file (Experimental)
 #'
 #' This function compresses a standard DBF file into a DBC file using the PKWare DCL Implode algorithm. This functionality is experimental and may be subject to change.
@@ -25,5 +40,5 @@ dbf2dbc <- function(input, output) {
   input <- path.expand(input)
   output <- path.expand(output)
   
-  invisible(.Call("dbf2dbc", input, output))
+  invisible(.Call(C_dbf2dbc, input, output))
 }

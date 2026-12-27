@@ -106,6 +106,15 @@ test_that("dbf2dbc rejects zero-length and invalid character vectors safely at R
   expect_error(.Call("dbf2dbc", valid_dbf, NA_character_, PACKAGE = "read.dbc"), "single non-NA character string")
   expect_error(.Call("dbf2dbc", 1L, out_dbc, PACKAGE = "read.dbc"), "single non-NA character string")
   expect_error(.Call("dbf2dbc", valid_dbf, "", PACKAGE = "read.dbc"), "must not be empty")
+
+  # Direct C entry point (.Call) checks for migrated dbc2dbf
+  sids_dbc <- system.file("files/sids.dbc", package = "read.dbc")
+  expect_error(.Call("dbc2dbf", character(0), valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
+  expect_error(.Call("dbc2dbf", sids_dbc, character(0), PACKAGE = "read.dbc"), "single non-NA character string")
+  expect_error(.Call("dbc2dbf", NA_character_, valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
+  expect_error(.Call("dbc2dbf", sids_dbc, NA_character_, PACKAGE = "read.dbc"), "single non-NA character string")
+  expect_error(.Call("dbc2dbf", 1L, valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
+  expect_error(.Call("dbc2dbf", sids_dbc, "", PACKAGE = "read.dbc"), "must not be empty")
 })
 
 test_that("dbc2dbf and dbf2dbc reject undersized DBF headers without leaving partial files", {
