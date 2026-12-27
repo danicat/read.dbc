@@ -110,23 +110,25 @@ expect_err(dbf2dbc(valid_dbf, NA_character_), "single non-empty character string
 expect_err(dbf2dbc(123, out_dbc), "single non-empty character string")
 expect_err(dbf2dbc("non-existent-file.dbf", out_dbc), "Could not open input file 'non-existent-file.dbf':")
 
-expect_err(.Call("dbf2dbc", character(0), out_dbc, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbf2dbc", valid_dbf, character(0), PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbf2dbc", NA_character_, out_dbc, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbf2dbc", valid_dbf, NA_character_, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbf2dbc", 1L, out_dbc, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbf2dbc", valid_dbf, "", PACKAGE = "read.dbc"), "must not be empty")
+sym_dbf2dbc <- get("C_dbf2dbc", envir = asNamespace("read.dbc"))
+expect_err(.Call(sym_dbf2dbc, character(0), out_dbc), "single non-NA character string")
+expect_err(.Call(sym_dbf2dbc, valid_dbf, character(0)), "single non-NA character string")
+expect_err(.Call(sym_dbf2dbc, NA_character_, out_dbc), "single non-NA character string")
+expect_err(.Call(sym_dbf2dbc, valid_dbf, NA_character_), "single non-NA character string")
+expect_err(.Call(sym_dbf2dbc, 1L, out_dbc), "single non-NA character string")
+expect_err(.Call(sym_dbf2dbc, valid_dbf, ""), "must not be empty")
 
 # dbc2dbf R and direct .Call C-layer validation
 sids_dbc <- system.file("files/sids.dbc", package = "read.dbc")
+sym_dbc2dbf <- get("C_dbc2dbf", envir = asNamespace("read.dbc"))
 expect_err(dbc2dbf(character(0), valid_dbf), "single non-empty character string")
 expect_err(dbc2dbf(sids_dbc, character(0)), "single non-empty character string")
-expect_err(.Call("dbc2dbf", character(0), valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbc2dbf", sids_dbc, character(0), PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbc2dbf", NA_character_, valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbc2dbf", sids_dbc, NA_character_, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbc2dbf", 1L, valid_dbf, PACKAGE = "read.dbc"), "single non-NA character string")
-expect_err(.Call("dbc2dbf", sids_dbc, "", PACKAGE = "read.dbc"), "must not be empty")
+expect_err(.Call(sym_dbc2dbf, character(0), valid_dbf), "single non-NA character string")
+expect_err(.Call(sym_dbc2dbf, sids_dbc, character(0)), "single non-NA character string")
+expect_err(.Call(sym_dbc2dbf, NA_character_, valid_dbf), "single non-NA character string")
+expect_err(.Call(sym_dbc2dbf, sids_dbc, NA_character_), "single non-NA character string")
+expect_err(.Call(sym_dbc2dbf, 1L, valid_dbf), "single non-NA character string")
+expect_err(.Call(sym_dbc2dbf, sids_dbc, ""), "must not be empty")
 
 # 4. Undersized DBF headers rejected cleanly without creating output files
 for (hdr_sz in c(0L, 16L, 31L)) {
